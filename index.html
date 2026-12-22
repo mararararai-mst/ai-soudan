@@ -66,7 +66,9 @@ const room=location.hash.slice(1), $=i=>document.getElementById(i), KEY='sd_draf
 const Z=n=>String(n).replace(/\d/g,c=>'０１２３４５６７８９'[c]);
 const MSG={room:'リンクが正しくないようです。新井先生から届いたリンクを、もう一度開いてください。',busy:'前の返事を考えています。少し待ってから、もう一度送ってください。',day:'今日はたくさん話したので、ここまでです。続きは明日、同じリンクから話せます。',long:'文が長すぎます。２０００字までに分けて送ってください。',ai:'AIが混み合っています。書いた文は残っているので、少し待ってから、もう一度送ってください。',net:'うまくつながりませんでした。書いた文は残っているので、もう一度送ってください。',key:'まだ準備中です。新井先生に知らせてください。'};
 let st=null,busy=false,pend=null;
-async function call(o){
+// つながらなかったときは、少し待って１回だけ自動でやり直す（同じ id なら二重に残らない）
+async function call(o){let r=await once(o);if(r.error==='net'){await new Promise(f=>setTimeout(f,2500));r=await once(o)}return r}
+async function once(o){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),100000);
   try{const r=await fetch(API,{method:'POST',body:JSON.stringify({sd:room,...o}),credentials:'omit',signal:c.signal});return await r.json()}
   catch(e){return {ok:false,error:'net'}}finally{clearTimeout(t)}
