@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>指導案の相談</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:#f4ece0;color:#33302b;font-family:"BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif;font-size:16px;line-height:1.75}
+#app{height:100vh;height:100dvh;max-width:720px;margin:0 auto;display:flex;flex-direction:column}
+header{padding:12px 16px 8px;display:flex;align-items:center;gap:12px}
+h1{white-space:nowrap;font:900 20px/1.4 "Zen Maru Gothic",sans-serif;flex:1}
+button{font:700 15px/1.4 "Zen Maru Gothic",sans-serif;border:0;border-radius:12px;cursor:pointer;color:inherit;transition:transform .08s}
+button:active{transform:translateY(4px)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+button:focus-visible,textarea:focus-visible{outline:3px solid #33302b;outline-offset:2px}
+#sum{background:#fff;padding:10px 14px;min-height:44px;white-space:nowrap}
+#log{flex:1;overflow-y:auto;padding:8px 16px 16px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
+.m{max-width:86%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai{background:#fff;align-self:flex-start;border-top-left-radius:4px}
+.me{background:#cfe6dd;align-self:flex-end;border-top-right-radius:4px}
+.note{align-self:center;font-size:14px;color:#5d564b;text-align:center}
+#pick{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 8px}
+#pick:empty{display:none}
+#pick button{background:#fff;padding:10px 16px;min-height:44px}
+#err{margin:0 16px 8px;background:#fff;border-left:6px solid #c2432f;border-radius:8px;padding:8px 12px;font-size:15px}
+form{background:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:flex-end}
+textarea{flex:1;font:inherit;border:2px solid #8d8474;border-radius:12px;padding:9px 12px;resize:none;height:50px;max-height:150px;background:#fff;color:inherit}
+#send{background:#1f6f5c;color:#fff;padding:0 20px;height:50px}
+dialog{border:0;border-radius:18px;padding:0;width:min(660px,calc(100vw - 24px));max-height:88vh;max-height:88dvh;margin:auto;color:inherit}
+dialog::backdrop{background:rgba(51,48,43,.55)}
+.in{padding:20px 18px;display:flex;flex-direction:column;gap:12px;max-height:88vh;max-height:88dvh}
+h2{font:900 19px/1.5 "Zen Maru Gothic",sans-serif}
+#list{overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.q{font-size:14px;color:#5d564b;line-height:1.6}
+.a{white-space:pre-wrap;overflow-wrap:anywhere}
+.none{color:#8a4b12}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row button{flex:1 1 160px;padding:12px;min-height:48px;background:#eee4d3}
+#end{background:#1f6f5c;color:#fff}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>指導案の相談</h1><button id="sum" type="button" hidden>聞けたこと</button></header>
+<main id="log" aria-live="polite"></main>
+<div id="pick"></div>
+<p id="err" role="alert" hidden></p>
+<form id="f"><textarea id="t" aria-label="返事を書く" placeholder="返事を書く" maxlength="2000" disabled></textarea><button id="send" disabled>送る</button></form>
+</div>
+<dialog id="d"><div class="in">
+<h2 id="dh">ここまでに聞けたこと</h2>
+<div id="list"></div>
+<p class="q" id="dn">「今日はここまで」を押すと、この内容と会話が新井先生に届きます。続きは、同じリンクからいつでも話せます。</p>
+<div class="row"><button type="button" id="back">話を続ける</button><button type="button" id="end">今日はここまで</button></div>
+</div></dialog>
+<script>
+const API='https://script.google.com/macros/s/AKfycbwqwxbCiqYtjKZxvJ8s_8SrIREgWI47YZdQW7KSim8gIwDm5ffDVLV5uUpwemjR7d3a/exec';
+const room=location.hash.slice(1), $=i=>document.getElementById(i), KEY='sd_draft_'+room.slice(0,8);
+const Z=n=>String(n).replace(/\d/g,c=>'０１２３４５６７８９'[c]);
+const MSG={room:'リンクが正しくないようです。新井先生から届いたリンクを、もう一度開いてください。',busy:'前の返事を考えています。少し待ってから、もう一度送ってください。',day:'今日はたくさん話したので、ここまでです。続きは明日、同じリンクから話せます。',long:'文が長すぎます。２０００字までに分けて送ってください。',ai:'AIが混み合っています。書いた文は残っているので、少し待ってから、もう一度送ってください。',net:'うまくつながりませんでした。書いた文は残っているので、もう一度送ってください。',key:'まだ準備中です。新井先生に知らせてください。'};
+let st=null,busy=false,pend=null;
+async function call(o){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),100000);
+  try{const r=await fetch(API,{method:'POST',body:JSON.stringify({sd:room,...o}),credentials:'omit',signal:c.signal});return await r.json()}
+  catch(e){return {ok:false,error:'net'}}finally{clearTimeout(t)}
+}
+const err=k=>{$('err').hidden=!k;$('err').textContent=k?(MSG[k]||MSG.net):''};
+function bub(r,t){const d=document.createElement('div');d.className='m '+r;d.textContent=t;$('log').append(d);return d}
+function note(t){const d=document.createElement('p');d.className='note';d.textContent=t;$('log').append(d);return d}
+function bottom(){const l=$('log');l.scrollTop=l.scrollHeight}
+function draw(){
+  $('log').replaceChildren();
+  note('生徒の名前は書かないでください。会話は新井先生が読みます。');
+  st.messages.forEach(m=>bub(m.r,m.t));
+  $('sum').hidden=false;$('sum').textContent='聞けたこと '+Z(st.notes.filter(n=>n.a).length)+'／'+Z(st.notes.length);
+  bottom();
+}
+function lock(b){busy=b;$('send').disabled=b;$('sum').disabled=b;document.querySelectorAll('#pick button').forEach(x=>x.disabled=b)}
+function choices(a){$('pick').replaceChildren(...(a||[]).map(c=>{const b=document.createElement('button');b.type='button';b.textContent=c;b.onclick=()=>say(c,true);return b}));bottom()}
+function grow(){const t=$('t');t.style.height='50px';if(t.value)t.style.height=Math.min(150,t.scrollHeight+4)+'px'}
+async function say(text,fromPick){
+  text=text.trim();if(!text||busy||!st)return;
+  if(!pend||pend.text!==text)pend={text,id:Date.now().toString(36)+Math.random().toString(36).slice(2,8)};
+  err();lock(true);
+  const mine=bub('me',text),wait=bub('ai','考えています…');bottom();
+  if(!fromPick){$('t').value='';grow()}
+  const r=await call({op:'say',text,id:pend.id});
+  lock(false);
+  if(!r.ok){mine.remove();wait.remove();err(r.error);if(!fromPick&&!$('t').value){$('t').value=text;grow()}return}
+  pend=null;st=r.state;try{fromPick||localStorage.removeItem(KEY)}catch(e){}
+  draw();choices(r.choices);
+}
+function sum(){
+  $('list').replaceChildren(...st.notes.map(n=>{const d=document.createElement('div'),q=document.createElement('p'),a=document.createElement('p');q.className='q';q.textContent=Z(n.no)+'．'+n.q;a.className=n.a?'a':'a none';a.textContent=n.a||'まだ聞けていません';d.append(q,a);return d}));
+  $('dh').textContent='ここまでに聞けたこと';$('end').disabled=st.messages.length<2;$('end').textContent='今日はここまで';$('d').showModal();$('list').scrollTop=0;
+}
+$('sum').onclick=sum;$('back').onclick=()=>$('d').close();
+$('end').onclick=async()=>{
+  $('end').disabled=true;$('end').textContent='送っています…';
+  const r=await call({op:'end'});
+  if(!r.ok){$('dh').textContent='送れませんでした。もう一度押してください。';$('end').disabled=false;$('end').textContent='今日はここまで';return}
+  $('d').close();const n=note('新井先生に届きました。ありがとうございました。続きは、同じリンクからいつでも話せます。');n.scrollIntoView();
+};
+$('f').onsubmit=e=>{e.preventDefault();say($('t').value)};
+$('t').oninput=()=>{grow();try{localStorage.setItem(KEY,$('t').value)}catch(e){}};
+$('t').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();say($('t').value)}};
+(async()=>{
+  if(!/^\w{20,}$/.test(room)){err('room');return}
+  const w=note('開いています…');const r=await call({op:'load'});w.remove();
+  if(!r.ok){err(r.error);if(r.error==='net')$('err').textContent='うまくつながりませんでした。ページを開き直してください。';return}
+  st=r.state;$('t').disabled=false;$('send').disabled=false;
+  try{$('t').value=localStorage.getItem(KEY)||''}catch(e){}
+  draw();grow();bottom();
+})();
+</script>
+</body>
+</html>
