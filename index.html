@@ -29,6 +29,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid #33302b;outline-of
 #pick{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 8px}
 #pick:empty{display:none}
 #pick button{background:#fff;padding:10px 16px;min-height:44px}
+#left{padding:4px 16px 8px;font:700 15px/1.5 "Zen Maru Gothic",sans-serif;color:#1f6f5c}
 #err{margin:0 16px 8px;background:#fff;border-left:6px solid #c2432f;border-radius:8px;padding:8px 12px;font-size:15px}
 form{background:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:flex-end}
 textarea{flex:1;font:inherit;border:2px solid #8d8474;border-radius:12px;padding:9px 12px;resize:none;height:50px;max-height:150px;background:#fff;color:inherit}
@@ -51,6 +52,7 @@ h2{font:900 19px/1.5 "Zen Maru Gothic",sans-serif}
 <header><h1 id="h">相談ページ</h1><button id="sum" type="button" hidden>聞けたこと</button></header>
 <main id="log" aria-live="polite"></main>
 <div id="pick"></div>
+<p id="left" hidden></p>
 <p id="err" role="alert" hidden></p>
 <form id="f"><textarea id="t" aria-label="返事を書く" placeholder="返事を書く" maxlength="2000" disabled></textarea><button id="send" disabled>送る</button></form>
 </div>
@@ -83,6 +85,7 @@ function draw(){
   note('子どもの名前は書かないでください。会話は新井先生が読みます。');
   st.messages.forEach(m=>bub(m.r,m.t));
   $('sum').hidden=false;$('sum').textContent='聞けたこと '+Z(st.notes.filter(n=>n.a).length)+'／'+Z(st.notes.length);
+  const n=st.notes.filter(n=>!n.a).length;$('left').hidden=false;$('left').textContent=n?'聞きたいことは、あと'+Z(n)+'こです':'全部聞けました。右上の「聞けたこと」から、新井先生に送れます。';
   bottom();
 }
 function lock(b){busy=b;$('send').disabled=b;$('sum').disabled=b;document.querySelectorAll('#pick button').forEach(x=>x.disabled=b)}
