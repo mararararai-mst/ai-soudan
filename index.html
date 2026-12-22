@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>指導案の相談</title>
+<title>相談ページ</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -15,7 +15,7 @@ html,body{height:100%}
 body{background:#f4ece0;color:#33302b;font-family:"BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif;font-size:16px;line-height:1.75}
 #app{height:100vh;height:100dvh;max-width:720px;margin:0 auto;display:flex;flex-direction:column}
 header{padding:12px 16px 8px;display:flex;align-items:center;gap:12px}
-h1{white-space:nowrap;font:900 20px/1.4 "Zen Maru Gothic",sans-serif;flex:1}
+h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font:900 20px/1.4 "Zen Maru Gothic",sans-serif;flex:1}
 button{font:700 15px/1.4 "Zen Maru Gothic",sans-serif;border:0;border-radius:12px;cursor:pointer;color:inherit;transition:transform .08s}
 button:active{transform:translateY(4px)}
 button:disabled{opacity:.45;cursor:default;transform:none}
@@ -48,7 +48,7 @@ h2{font:900 19px/1.5 "Zen Maru Gothic",sans-serif}
 </head>
 <body>
 <div id="app">
-<header><h1>指導案の相談</h1><button id="sum" type="button" hidden>聞けたこと</button></header>
+<header><h1 id="h">相談ページ</h1><button id="sum" type="button" hidden>聞けたこと</button></header>
 <main id="log" aria-live="polite"></main>
 <div id="pick"></div>
 <p id="err" role="alert" hidden></p>
@@ -76,8 +76,9 @@ function bub(r,t){const d=document.createElement('div');d.className='m '+r;d.tex
 function note(t){const d=document.createElement('p');d.className='note';d.textContent=t;$('log').append(d);return d}
 function bottom(){const l=$('log');l.scrollTop=l.scrollHeight}
 function draw(){
+  document.title=$('h').textContent=st.title;
   $('log').replaceChildren();
-  note('生徒の名前は書かないでください。会話は新井先生が読みます。');
+  note('子どもの名前は書かないでください。会話は新井先生が読みます。');
   st.messages.forEach(m=>bub(m.r,m.t));
   $('sum').hidden=false;$('sum').textContent='聞けたこと '+Z(st.notes.filter(n=>n.a).length)+'／'+Z(st.notes.length);
   bottom();
